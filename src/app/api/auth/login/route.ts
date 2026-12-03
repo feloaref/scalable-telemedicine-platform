@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { verifyUserCredentials } from "@/lib/auth";
 import { db } from "@/db";
@@ -7,7 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
-export async function POST(req: NextRequest) {
+export const POST = withMetrics("POST", "/api/auth/login", async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { email, password } = body;
@@ -108,4 +109,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -12,7 +13,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 
-export async function GET() {
+export const GET = withMetrics("GET", "/api/doctors/appointments", async function GET() {
   try {
     const jwtSecret = process.env.JWT_SECRET;
 
@@ -125,4 +126,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});

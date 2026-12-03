@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -10,7 +11,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 
-export async function PATCH(
+export const PATCH = withMetrics("PATCH", "/api/doctors/appointments/:id/status", async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -182,4 +183,4 @@ export async function PATCH(
       { status: 500 }
     );
   }
-}
+});

@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import jwt from "jsonwebtoken";
 import { hashPassword } from "@/lib/auth";
@@ -5,7 +6,7 @@ import { db } from "@/db";
 import { users, patients, doctors } from "@/db/schema";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(req: NextRequest) {
+export const POST = withMetrics("POST", "/api/auth/register", async function POST(req: NextRequest) {
   try {
     // 1. Parse request body
     let body;
@@ -368,4 +369,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
