@@ -455,3 +455,76 @@ Important areas include:
 The application is deployed using Kubernetes with Nginx Ingress for external HTTP routing.
 
 For detailed deployment configuration, Kubernetes resources, scaling, health checks, and verification, see [Kubernetes Documentation](k8s/README.md).
+
+---
+
+## What This Project Does
+
+The Scalable Telemedicine Platform is a Next.js and PostgreSQL web app where patients find doctors and book appointments. This part of the project describes the cloud infrastructure that runs it on AWS. The whole environment is written as Terraform code, so it can be created, changed and destroyed with a few commands instead of clicking in the AWS console.
+
+Terraform creates:
+
+- A VPC with public and private subnets in two Availability Zones.
+- An Application Load Balancer that gives the app one public URL.
+- An Auto Scaling Group of EC2 instances that run the app with Docker Compose. It adds or removes instances to keep average CPU near 60 percent.
+- A private Amazon RDS PostgreSQL database, reachable only from the app instances.
+- An encrypted, private S3 bucket for application files, accessed through an IAM role.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    user(["User browser"]) -->|"HTTP 80"| alb
+
+    subgraph vpc["VPC 10.0.0.0/16"]
+        subgraph pub["Public subnets (2 AZs)"]
+            alb["Application Load Balancer"]
+            subgraph asg["Auto Scaling Group (min 1, max 2, CPU target 60%)"]
+                ec2a["EC2 instance A (Docker Compose)"]
+                ec2b["EC2 instance B (Docker Compose)"]
+            end
+        end
+        subgraph priv["Private subnets (2 AZs)"]
+            rds[("RDS PostgreSQL")]
+        end
+    end
+
+    s3[("S3 bucket (private, encrypted)")]
+
+    alb -->|"HTTP 3000"| ec2a
+    alb -->|"HTTP 3000"| ec2b
+    ec2a -->|"5432"| rds
+    ec2b -->|"5432"| rds
+    ec2a -.->|"IAM role"| s3
+    ec2b -.->|"IAM role"| s3
+```
+
+Security groups: the load balancer accepts HTTP from the internet, the instances accept the app port only from the load balancer, and the database accepts port 5432 only from the instances.
+
+## Terraform Structure
+
+| Path | What it does |
+|---|---|
+| `terraform/main.tf` | Calls the modules and connects them |
+| `terraform/variables.tf`, `outputs.tf` | Inputs and outputs of the root configuration |
+| `terraform/modules/network` | VPC, subnets, internet gateway, route tables |
+| `terraform/modules/security-group` | Reusable security group with a map of rules |
+| `terraform/modules/alb` | Load balancer, target group, listener |
+| `terraform/modules/compute` | Launch template, Auto Scaling Group, CPU target tracking policy, IAM role |
+| `terraform/modules/rds` | PostgreSQL database in private subnets |
+| `terraform/modules/s3` | S3 bucket with encryption, versioning and public access block |
+
+## Deployment
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # set db_password and jwt_secret (never commit this file)
+terraform init
+terraform plan
+terraform apply
+terraform destroy   # when finished, to avoid AWS charges
+```
+
+Live URL: http://telemedicine-alb-1876880786.eu-central-1.elb.amazonaws.com
+
+Secrets such as the database password and JWT secret are passed through `terraform.tfvars`, which is excluded from Git.
