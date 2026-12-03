@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+region       = "eu-central-1"
+project_name = "telemedicine"
+
+# letters and digits only, at least 12 characters
+db_password = "ChangeMeLongRandom123"
+jwt_secret  = "change-me-another-long-random-string"
+
+# Optional: open SSH only to your own IP (find it at https://checkip.amazonaws.com)
+# ssh_allowed_cidrs = ["203.0.113.10/32"]
+# key_name          = "my-key-pair"
+
+# Autoscaling
+# asg_min     = 1
+# asg_desired = 1
+# asg_max     = 2
+# cpu_target  = 60
+
+# Database (RDS)
+# db_instance_class    = "db.t4g.micro"
+# db_allocated_storage = 20
