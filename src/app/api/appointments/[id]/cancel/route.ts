@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -10,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 
-export async function POST(
+export const POST = withMetrics("POST", "/api/appointments/:id/cancel", async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -189,4 +190,4 @@ export async function POST(
       { status: 500 }
     );
   }
-}
+});

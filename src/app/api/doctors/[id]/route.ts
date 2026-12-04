@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -9,7 +10,7 @@ import {
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(
+export const GET = withMetrics("GET", "/api/doctors/:id", async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -92,4 +93,4 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+});

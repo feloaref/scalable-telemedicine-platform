@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -15,7 +16,7 @@ import { randomUUID, timingSafeEqual } from "crypto";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+export const POST = withMetrics("POST", "/api/seed", async function POST(req: NextRequest) {
   // Seed is allowed only in development
   if (process.env.NODE_ENV !== "development") {
     return NextResponse.json(
@@ -347,4 +348,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
