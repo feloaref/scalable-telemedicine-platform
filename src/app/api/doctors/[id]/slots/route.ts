@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -64,7 +65,7 @@ async function getAuthenticatedDoctor(doctorId: bigint) {
   }
 }
 
-export async function GET(
+export const GET = withMetrics("GET", "/api/doctors/:id/slots", async function GET(
   req: NextRequest,
   { params }: RouteContext
 ) {
@@ -152,9 +153,9 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(
+export const POST = withMetrics("POST", "/api/doctors/:id/slots", async function POST(
   req: NextRequest,
   { params }: RouteContext
 ) {
@@ -254,4 +255,4 @@ export async function POST(
       { status: 500 }
     );
   }
-}
+});

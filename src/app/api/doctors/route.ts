@@ -1,10 +1,11 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import { doctors, users, doctorSpecialties } from "@/db/schema";
 import { eq, inArray, or, ilike } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export const GET = withMetrics("GET", "/api/doctors", async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
 
@@ -147,4 +148,4 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

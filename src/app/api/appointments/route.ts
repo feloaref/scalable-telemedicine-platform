@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import {
@@ -60,7 +61,7 @@ async function getAuthenticatedPatient() {
 }
 
 // Create a new appointment
-export async function POST(req: NextRequest) {
+export const POST = withMetrics("POST", "/api/appointments", async function POST(req: NextRequest) {
   try {
     const auth = await getAuthenticatedPatient();
 
@@ -145,10 +146,10 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
 // Get appointments for the authenticated patient only
-export async function GET(req: NextRequest) {
+export const GET = withMetrics("GET", "/api/appointments", async function GET(req: NextRequest) {
   try {
     const auth = await getAuthenticatedPatient();
 
@@ -204,4 +205,4 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

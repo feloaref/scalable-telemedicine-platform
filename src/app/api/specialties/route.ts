@@ -1,3 +1,4 @@
+import { withMetrics } from "@/lib/metrics";
 
 import { db } from "@/db";
 import { specialties, users } from "@/db/schema";
@@ -5,7 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 
-export async function GET() {
+export const GET = withMetrics("GET", "/api/specialties", async function GET() {
   try {
     const specialtiesList = await db
       .select()
@@ -26,9 +27,9 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withMetrics("POST", "/api/specialties", async function POST(req: NextRequest) {
   try {
     const token = req.cookies.get("auth_token")?.value;
 
@@ -192,4 +193,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
