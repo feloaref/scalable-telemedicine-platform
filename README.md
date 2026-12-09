@@ -24,6 +24,10 @@ The application provides patient and doctor functionality, including registratio
 
 The DevOps part focuses on containerization, CI/CD, infrastructure automation, deployment, security, monitoring, and logging.
 
+### Project Roadmap
+
+![DEPI Project Roadmap](docs/images/infographic.jpeg)
+
 ## Project Objectives
 
 - Establish a documented and maintainable application deployment workflow.
