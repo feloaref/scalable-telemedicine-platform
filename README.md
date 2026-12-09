@@ -6,6 +6,16 @@ This platform enables patients to search for doctors, book appointments, and man
 
 ---
 
+## Documentation
+
+Project documentation lives in [docs/](docs/README.md), organized by topic:
+
+- [Architecture](docs/architecture/) — database design, data-flow diagrams, software architecture
+- [Planning](docs/planning/) — proposal, plan, requirements, literature review, KPIs, risk assessment
+- [Guides](docs/guides/) — quickstart, deployment & integration, Docker & Ansible
+
+---
+
 ## Project Overview
 
 The project aims to develop and deploy a web-based telemedicine application using a modern technology stack and a planned DevOps toolchain.
@@ -232,7 +242,7 @@ cp .env.example .env    # then replace every "change-this" value
 docker compose up --build -d
 ```
 
-Open `http://localhost:3000`. For demo data, environment variables, Ansible deployment and notes for Jenkins, Kubernetes and Nginx, see [DOCKER_ANSIBLE.md](DOCKER_ANSIBLE.md).
+Open `http://localhost:3000`. For demo data, environment variables, Ansible deployment and notes for Jenkins, Kubernetes and Nginx, see [DOCKER_ANSIBLE.md](docs/guides/DOCKER_ANSIBLE.md).
 
 ---
 
