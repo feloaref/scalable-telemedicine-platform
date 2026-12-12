@@ -148,7 +148,7 @@ pipeline {
                             remote="${REGISTRY}/${REGISTRY_NAMESPACE}/${name}"
                             for tag in "${IMAGE_TAG}" "${GIT_SHORT}" latest; do
                                 docker tag "${name}:${IMAGE_TAG}" "${remote}:${tag}"
-                                docker push "${remote}:${tag}"
+                                docker push "${remote}:${tag}" || docker push "${remote}:${tag}" || docker push "${remote}:${tag}"
                                 docker rmi "${remote}:${tag}" || true
                             done
                         done
