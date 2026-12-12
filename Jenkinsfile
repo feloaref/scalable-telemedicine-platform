@@ -115,7 +115,7 @@ pipeline {
             }
         }
 
-        stage('Push to registry') {
+         stage('Push to registry') {
             when {
                 allOf {
                     expression { (env.BRANCH_NAME ?: env.GIT_BRANCH) in ['main', 'origin/main'] }
@@ -161,9 +161,8 @@ pipeline {
                 }
             }
         }
-    }
     
-stage('Deploy') {
+        stage('Deploy') {
             steps {
                 withCredentials([
                     string(credentialsId: 'telemedicine-postgres-password', variable: 'POSTGRES_PASSWORD'),
@@ -192,6 +191,7 @@ stage('Deploy') {
             }
         }
     
+    }
     post {
         always {
             sh '''
