@@ -114,7 +114,36 @@ pipeline {
                 }
             }
         }
+stage('Deploy') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'telemedicine-postgres-password', variable: 'POSTGRES_PASSWORD'),
+                    string(credentialsId: 'telemedicine-jwt-secret', variable: 'JWT_SECRET')
+                ]) {
+                    sh '''
+                        set -e
 
+                        printf 'POSTGRES_USER=postgres\\nPOSTGRES_PASSWORD=%s\\nPOSTGRES_DB=telemedicine\\nJWT_SECRET=%s\\n' "$POSTGRES_PASSWORD" "$JWT_SECRET" > .env
+
+                        docker compose -p telemedicine-prod up -d --no-build
+
+                        for i in $(seq 1 30); do
+                            if docker compose -p telemedicine-prod exec -T app wget -qO- http://127.0.0.1:3000/api/health | grep -q '"ok":true'; then
+                                echo "Deployed on http://localhost:3000"
+                                exit 0
+                            fi
+                            echo "Waiting for the app ($i/30)..."
+                            sleep 5
+                        done
+
+                        docker compose -p telemedicine-prod logs --no-color --tail=50
+                        exit 1
+                    '''
+                }
+            }
+        }
+    
+    }
          stage('Push to registry') {
             when {
                 allOf {
@@ -162,36 +191,7 @@ pipeline {
             }
         }
     
-        stage('Deploy') {
-            steps {
-                withCredentials([
-                    string(credentialsId: 'telemedicine-postgres-password', variable: 'POSTGRES_PASSWORD'),
-                    string(credentialsId: 'telemedicine-jwt-secret', variable: 'JWT_SECRET')
-                ]) {
-                    sh '''
-                        set -e
-
-                        printf 'POSTGRES_USER=postgres\\nPOSTGRES_PASSWORD=%s\\nPOSTGRES_DB=telemedicine\\nJWT_SECRET=%s\\n' "$POSTGRES_PASSWORD" "$JWT_SECRET" > .env
-
-                        docker compose -p telemedicine-prod up -d --no-build
-
-                        for i in $(seq 1 30); do
-                            if docker compose -p telemedicine-prod exec -T app wget -qO- http://127.0.0.1:3000/api/health | grep -q '"ok":true'; then
-                                echo "Deployed on http://localhost:3000"
-                                exit 0
-                            fi
-                            echo "Waiting for the app ($i/30)..."
-                            sleep 5
-                        done
-
-                        docker compose -p telemedicine-prod logs --no-color --tail=50
-                        exit 1
-                    '''
-                }
-            }
-        }
-    
-    }
+        
     post {
         always {
             sh '''
