@@ -539,6 +539,6 @@ terraform apply
 terraform destroy   # when finished, to avoid AWS charges
 ```
 
-Live URL: http://telemedicine-alb-1876880786.eu-central-1.elb.amazonaws.com
+Live URL:http://telemedicine-alb-872121591.eu-central-1.elb.amazonaws.com
 
 Secrets such as the database password and JWT secret are passed through `terraform.tfvars`, which is excluded from Git.
