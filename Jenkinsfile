@@ -6,10 +6,14 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME   = 'telemedicine-app'
-        IMAGE_TAG    = "${env.BUILD_NUMBER}"
+        APP_IMAGE            = 'telemedicine-app'
+        MIGRATOR_IMAGE       = 'telemedicine-migrator'
+        IMAGE_TAG            = "${env.BUILD_NUMBER}"
         COMPOSE_PROJECT_NAME = "telemedicine-${env.BUILD_NUMBER}"
-        DATABASE_URL = 'postgresql://build:build@localhost:5432/build'
+
+        REGISTRY             = 'docker.io'
+        REGISTRY_NAMESPACE   = 'hesham33h'
+        REGISTRY_CREDENTIALS = 'registry-credentials'
     }
 
     options {
@@ -23,6 +27,9 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+                script {
+                    env.GIT_SHORT = sh(returnStdout: true, script: 'git rev-parse --short=7 HEAD').trim()
+                }
             }
         }
 
@@ -33,12 +40,12 @@ pipeline {
         }
 
         stage('Lint') {
-    steps {
-        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-            sh 'npm run lint'
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                    sh 'npm run lint'
+                }
+            }
         }
-    }
-}
 
         stage('Typecheck') {
             steps {
@@ -46,21 +53,25 @@ pipeline {
             }
         }
 
-        stage('Build app') {
-            steps {
-                sh 'npm run build'
-            }
-        }
-
         stage('Docker build') {
             steps {
-                sh "docker build --target runner -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                sh '''
+                    set -e
+                    docker build --target runner   -t "${APP_IMAGE}:${IMAGE_TAG}" .
+                    docker build --target migrator -t "${MIGRATOR_IMAGE}:${IMAGE_TAG}" .
+                '''
             }
         }
 
         stage('Trivy scan') {
             steps {
-                sh "trivy image --no-progress --exit-code 0 --severity HIGH,CRITICAL ${IMAGE_NAME}:${IMAGE_TAG}"
+                sh '''
+                    set -e
+                    for image in "${APP_IMAGE}" "${MIGRATOR_IMAGE}"; do
+                        trivy image --no-progress --exit-code 0 --severity HIGH,CRITICAL "${image}:${IMAGE_TAG}"
+                        trivy image --no-progress --exit-code 1 --severity CRITICAL --ignore-unfixed "${image}:${IMAGE_TAG}"
+                    done
+                '''
             }
         }
 
@@ -68,16 +79,79 @@ pipeline {
             steps {
                 withCredentials([
                     string(credentialsId: 'telemedicine-postgres-password', variable: 'POSTGRES_PASSWORD'),
-string(credentialsId: 'telemedicine-jwt-secret', variable: 'JWT_SECRET')
+                    string(credentialsId: 'telemedicine-jwt-secret', variable: 'JWT_SECRET')
                 ]) {
                     sh '''
                         set -e
-                        trap 'docker compose down -v || true; rm -f .env' EXIT
+
+                        cleanup() {
+                            rc=$?
+                            if [ "$rc" -ne 0 ]; then
+                                echo "Smoke test failed. Last container logs:"
+                                docker compose logs --no-color --tail=100 || true
+                            fi
+                            docker compose down -v || true
+                            rm -f .env
+                        }
+                        trap cleanup EXIT
 
                         printf 'POSTGRES_USER=postgres\\nPOSTGRES_PASSWORD=%s\\nPOSTGRES_DB=telemedicine\\nJWT_SECRET=%s\\n' "$POSTGRES_PASSWORD" "$JWT_SECRET" > .env
 
-                        docker compose up -d
-                        curl --fail --retry 6 --retry-delay 5 --retry-all-errors http://host.docker.internal:3000/api/health
+                        docker compose up -d --no-build
+
+                        for i in $(seq 1 30); do
+                            if docker compose exec -T app wget -qO- http://127.0.0.1:3000/api/health | grep -q '"ok":true'; then
+                                echo "App is healthy."
+                                exit 0
+                            fi
+                            echo "Waiting for the app ($i/30)..."
+                            sleep 5
+                        done
+
+                        echo "App did not become healthy in time."
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Push to registry') {
+            when {
+                allOf {
+                    expression { (env.BRANCH_NAME ?: env.GIT_BRANCH) in ['main', 'origin/main'] }
+                    expression { currentBuild.currentResult in ['SUCCESS', 'UNSTABLE'] }
+                }
+            }
+            steps {
+                script {
+                    if (env.REGISTRY_NAMESPACE == 'CHANGE_ME') {
+                        error 'Set REGISTRY_NAMESPACE at the top of the Jenkinsfile (your Docker Hub or GHCR username) before pushing.'
+                    }
+                }
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: env.REGISTRY_CREDENTIALS,
+                        usernameVariable: 'REGISTRY_USER',
+                        passwordVariable: 'REGISTRY_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        set -e
+
+                        export DOCKER_CONFIG="${WORKSPACE}/.docker-registry"
+                        mkdir -p "${DOCKER_CONFIG}"
+                        trap 'docker logout "${REGISTRY}" || true; rm -rf "${DOCKER_CONFIG}"' EXIT
+
+                        printf '%s' "${REGISTRY_PASSWORD}" | docker login "${REGISTRY}" -u "${REGISTRY_USER}" --password-stdin
+
+                        for name in "${APP_IMAGE}" "${MIGRATOR_IMAGE}"; do
+                            remote="${REGISTRY}/${REGISTRY_NAMESPACE}/${name}"
+                            for tag in "${IMAGE_TAG}" "${GIT_SHORT}" latest; do
+                                docker tag "${name}:${IMAGE_TAG}" "${remote}:${tag}"
+                                docker push "${remote}:${tag}"
+                                docker rmi "${remote}:${tag}" || true
+                            done
+                        done
                     '''
                 }
             }
@@ -87,9 +161,12 @@ string(credentialsId: 'telemedicine-jwt-secret', variable: 'JWT_SECRET')
     post {
         always {
             sh '''
+                printf 'POSTGRES_USER=x\\nPOSTGRES_PASSWORD=x\\nPOSTGRES_DB=x\\nJWT_SECRET=x\\n' > .env
                 docker compose down -v || true
                 rm -f .env
-                docker rmi ${IMAGE_NAME}:${IMAGE_TAG} || true
+
+                docker rmi "${APP_IMAGE}:${IMAGE_TAG}" || true
+                docker rmi "${MIGRATOR_IMAGE}:${IMAGE_TAG}" || true
             '''
             deleteDir()
         }
