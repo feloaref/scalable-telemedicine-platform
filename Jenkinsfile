@@ -96,8 +96,8 @@ pipeline {
                         trap cleanup EXIT
 
                         printf 'POSTGRES_USER=postgres\\nPOSTGRES_PASSWORD=%s\\nPOSTGRES_DB=telemedicine\\nJWT_SECRET=%s\\n' "$POSTGRES_PASSWORD" "$JWT_SECRET" > .env
-                        sed -i 's/"3000:3000"/"3010:3000"/' docker-compose.yml
-                        docker compose up -d --no-build
+                       sed 's/"3000:3000"/"3010:3000"/' docker-compose.yml > docker-compose.smoke.yml
+                       docker compose -f docker-compose.smoke.yml up -d --no-build
 
                         for i in $(seq 1 30); do
                             if docker compose exec -T app wget -qO- http://127.0.0.1:3000/api/health | grep -q '"ok":true'; then
