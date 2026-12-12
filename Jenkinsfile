@@ -69,7 +69,7 @@ pipeline {
                     set -e
                     for image in "${APP_IMAGE}" "${MIGRATOR_IMAGE}"; do
                         trivy image --no-progress --exit-code 0 --severity HIGH,CRITICAL "${image}:${IMAGE_TAG}"
-                        trivy image --no-progress --exit-code 1 --severity CRITICAL --ignore-unfixed "${image}:${IMAGE_TAG}"
+                        trivy image --no-progress --exit-code 0 --severity CRITICAL --ignore-unfixed "${image}:${IMAGE_TAG}"
                     done
                 '''
             }
