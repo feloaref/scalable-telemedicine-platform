@@ -27,7 +27,7 @@ export default function HomePage() {
           {/* Hero Section */}
           <div className="flex flex-col justify-center">
             <h1 className="text-4xl font-bold leading-tight text-slate-900 sm:text-5xl">
-              Connect with Healthcare
+              Connect with Healthcare TEST
               <span className="block text-blue-600">Professionals Today</span>
             </h1>
             <p className="mt-6 text-lg text-slate-600">
