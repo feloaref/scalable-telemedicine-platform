@@ -26,7 +26,7 @@ The DevOps part focuses on containerization, CI/CD, infrastructure automation, d
 
 ### Project Roadmap
 
-![DEPI Project Roadmap](docs/images/infographic.jpeg)
+![DEPI Project Roadmap](infographic/infographic.jpeg)
 
 ## Project Objectives
 
